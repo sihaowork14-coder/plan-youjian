@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>项目规划管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f1419; color: #e0e0e0; height: 100%; }
+        body { background: linear-gradient(135deg, #0f1419 0%, #1a1f2e 100%); min-height: 100vh; }
+        .sidebar { position: fixed; left: 0; top: 0; width: 280px; height: 100vh; background: linear-gradient(180deg, #1a1f2e 0%, #141820 100%); border-right: 1px solid #2a3a4a; padding: 30px 20px; overflow-y: auto; z-index: 1000; }
+        .logo { font-size: 24px; font-weight: 700; color: #00d4ff; margin-bottom: 40px; letter-spacing: 2px; text-transform: uppercase; }
+        .member-section h3 { font-size: 12px; color: #00d4ff; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; margin-top: 30px; }
+        .member-item { padding: 12px; margin-bottom: 8px; background: rgba(0, 212, 255, 0.05); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 6px; cursor: pointer; transition: all 0.3s; display: flex; justify-content: space-between; align-items: center; }
+        .member-item:hover { background: rgba(0, 212, 255, 0.1); border-color: rgba(0, 212, 255, 0.3); }
+        .member-item.active { background: rgba(0, 212, 255, 0.15); border-color: #00d4ff; color: #00d4ff; }
+        .main-content { margin-left: 280px; padding: 40px; min-height: 100vh; }
+        .header { margin-bottom: 30px; }
+        .header h1 { font-size: 32px; font-weight: 300; color: #ffffff; margin-bottom: 10px; letter-spacing: 1px; }
+        .tab-buttons { display: flex; gap: 15px; margin-bottom: 30px; }
+        .tab-btn { padding: 12px 24px; background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 6px; color: #00d4ff; cursor: pointer; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; transition: all 0.3s; }
+        .tab-btn:hover { background: rgba(0, 212, 255, 0.15); border-color: rgba(0, 212, 255, 0.4); }
+        .tab-btn.active { background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%); color: #000; border-color: #00d4ff; }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: linear-gradient(135deg, #1a1f2e 0%, #141820 100%); border: 1px solid #2a3a4a; border-radius: 10px; padding: 20px; text-align: center; transition: all 0.3s; }
+        .stat-card.clickable { cursor: pointer; }
+        .stat-card.clickable:hover { border-color: #00d4ff; box-shadow: 0 0 20px rgba(0, 212, 255, 0.2); }
+        .stat-number { font-size: 28px; font-weight: 300; color: #00d4ff; margin-bottom: 8px; }
+        .stat-label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+        .card { background: linear-gradient(135deg, #1a1f2e 0%, #141820 100%); border: 1px solid #2a3a4a; border-radius: 10px; padding: 24px; transition: all 0.3s; overflow: auto; margin-bottom: 30px; }
+        .card h2 { font-size: 14px; color: #00d4ff; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; font-weight: 600; }
+        .card h3 { font-size: 13px; color: #00d4ff; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; margin-top: 20px; font-weight: 600; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .calendar-title { font-size: 18px; font-weight: 600; color: #ffffff; }
+        .calendar-nav { display: flex; gap: 10px; }
+        .nav-btn { width: 36px; height: 36px; border: 1px solid rgba(0, 212, 255, 0.2); background: rgba(0, 212, 255, 0.05); border-radius: 6px; color: #00d4ff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+        .nav-btn:hover { background: rgba(0, 212, 255, 0.15); border-color: rgba(0, 212, 255, 0.4); }
+        .today-btn { padding: 8px 16px; background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%); color: #000; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-size: 12px; }
+        .today-btn:hover { transform: translateY(-2px); }
+        .week-header { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 10px; }
+        .week-label { text-align: center; font-size: 11px; color: #888; font-weight: 600; padding: 6px 0; text-transform: uppercase; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 20px; max-width: 100%; }
+        #monthlyCalendar { grid-template-columns: repeat(4, 1fr) !important; }
+        .calendar-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: rgba(0, 212, 255, 0.05); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 6px; cursor: pointer; transition: all 0.3s; font-size: 12px; font-weight: 500; color: #888; position: relative; }
+        .calendar-day:hover:not(.other-month) { background: rgba(0, 212, 255, 0.1); border-color: rgba(0, 212, 255, 0.3); }
+        .calendar-day.selected { background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%); border-color: #00d4ff; color: #000; font-weight: 600; }
+        .calendar-day.today { border: 2px solid #00d4ff; }
+        .calendar-day.other-month { opacity: 0.3; pointer-events: none; }
+        .calendar-day.has-tasks::after { content: ''; position: absolute; bottom: 2px; width: 3px; height: 3px; background: #00d4ff; border-radius: 50%; }
+        .task-list { display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto; margin-bottom: 20px; }
+        .task-item { background: rgba(0, 212, 255, 0.05); border: 1px solid rgba(0, 212, 255, 0.1); padding: 12px; border-radius: 6px; display: flex; align-items: center; gap: 10px; transition: all 0.3s; }
+        .task-item:hover { background: rgba(0, 212, 255, 0.1); border-color: rgba(0, 212, 255, 0.3); }
+        .task-item.completed { opacity: 0.6; text-decoration: line-through; }
+        .checkbox { width: 20px; height: 20px; border: 2px solid rgba(0, 212, 255, 0.3); border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.3s; font-size: 10px; }
+        .checkbox:hover { border-color: #00d4ff; background: rgba(0, 212, 255, 0.05); }
+        .checkbox.checked { background: #00d4ff; border-color: #00d4ff; color: #000; }
+        .task-content { flex: 1; min-width: 0; }
+        .task-title { color: #e0e0e0; font-size: 13px; font-weight: 500; word-break: break-word; }
+        .task-meta { color: #666; font-size: 11px; margin-top: 4px; }
+        .progress-bar { height: 3px; background: rgba(0, 212, 255, 0.1); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #00d4ff 0%, #0099cc 100%); transition: width 0.3s; }
+        .task-remove { color: #666; cursor: pointer; font-size: 18px; padding: 0 5px; transition: color 0.3s; border: none; background: none; }
+        .task-remove:hover { color: #ff6464; }
+        .member-remove-btn { color: #666; cursor: pointer; font-size: 18px; padding: 0 5px; transition: color 0.3s; border: none; background: none; flex-shrink: 0; }
+        .member-remove-btn:hover { color: #ff6464; }
+        .member-edit-btn { color: #00d4ff; cursor: pointer; font-size: 12px; padding: 4px 8px; border: 1px solid rgba(0, 212, 255, 0.3); background: rgba(0, 212, 255, 0.05); border-radius: 4px; transition: all 0.3s; font-weight: 500; flex-shrink: 0; }
+        .member-edit-btn:hover { border-color: #00d4ff; background: rgba(0, 212, 255, 0.15); }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; color: #888; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+        input[type="text"], select { width: 100%; padding: 10px; background: rgba(0, 212, 255, 0.05); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 6px; color: #e0e0e0; font-size: 13px; font-family: inherit; transition: all 0.3s; }
+        input[type="text"]:focus, select:focus { outline: none; border-color: #00d4ff; background: rgba(0, 212, 255, 0.08); box-shadow: 0 0 15px rgba(0, 212, 255, 0.2); }
+        button { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; transition: all 0.3s; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn-primary { background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%); color: #000; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3); }
+        .btn-secondary { background: rgba(0, 212, 255, 0.1); color: #00d4ff; border: 1px solid rgba(0, 212, 255, 0.2); }
+        .btn-secondary:hover { background: rgba(0, 212, 255, 0.15); border-color: rgba(0, 212, 255, 0.4); }
+        .empty-state { color: #666; font-size: 13px; text-align: center; padding: 20px; }
+        .task-list-panel { background: rgba(0, 212, 255, 0.03); border: 1px solid rgba(0, 212, 255, 0.1); border-radius: 10px; padding: 20px; margin-top: 20px; }
+        #memberModal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); z-index: 2000; align-items: center; justify-content: center; display: none; }
+        #taskListModal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); z-index: 2000; align-items: center; justify-content: center; overflow-y: auto; padding: 40px 0; display: none; }
+        .task-list-panel-content { background: linear-gradient(135deg, #1a1f2e 0%, #141820 100%); border: 1px solid #2a3a4a; border-radius: 10px; padding: 24px; max-height: 600px; overflow-y: auto; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 212, 255, 0.2); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0, 212, 255, 0.4); }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo">柚见</div>
+        <div class="member-section">
+            <h3>团队成员</h3>
+            <div id="memberList"></div>
+            <button class="btn-primary" style="width: 100%; margin-top: 10px; display: none;" onclick="openAddMemberModal()">添加成员</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>项目仪表盘</h1>
+        </div>
+
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="tab-buttons">
+            <button class="tab-btn active" onclick="switchTab('day')">日计划</button>
+            <button class="tab-btn" onclick="switchTab('week')">周计划</button>
+            <button class="tab-btn" onclick="switchTab('month')">月计划</button>
+        </div>
+
+        <div id="dailyTab" class="tab-content" style="display: block;">
+            <div class="card">
+                <h2>日计划</h2>
+                <div class="calendar-header">
+                    <div class="calendar-title" id="dailyTitle"></div>
+                    <div class="calendar-nav">
+                        <button class="nav-btn" onclick="prevDay()">←</button>
+                        <button class="today-btn" onclick="goToday()">今天</button>
+                        <button class="nav-btn" onclick="nextDay()">→</button>
+                    </div>
+                </div>
+                <div class="week-header">
+                    <div class="week-label">周日</div><div class="week-label">周一</div><div class="week-label">周二</div><div class="week-label">周三</div><div class="week-label">周四</div><div class="week-label">周五</div><div class="week-label">周六</div>
+                </div>
+                <div class="calendar-grid" id="dailyCalendar"></div>
+                <div id="dailyTaskPanel"></div>
+            </div>
+        </div>
+
+        <div id="weeklyTab" class="tab-content" style="display: none;">
+            <div class="card">
+                <h2>周计划</h2>
+                <div class="calendar-header">
+                    <div class="calendar-title" id="weeklyTitle"></div>
+                    <div class="calendar-nav">
+                        <button class="nav-btn" onclick="prevWeek()">←</button>
+                        <button class="today-btn" onclick="goToTodayWeek()">本周</button>
+                        <button class="nav-btn" onclick="nextWeek()">→</button>
+                    </div>
+                </div>
+                <div class="calendar-grid" id="weeklyCalendar"></div>
+                <div id="weeklyTaskPanel"></div>
+            </div>
+        </div>
+
+        <div id="monthlyTab" class="tab-content" style="display: none;">
+            <div class="card">
+                <h2>月计划</h2>
+                <div class="calendar-header">
+                    <div class="calendar-title" id="monthlyTitle"></div>
+                    <div class="calendar-nav">
+                        <button class="nav-btn" onclick="prevMonth()">←</button>
+                        <button class="today-btn" onclick="goToTodayMonth()">本月</button>
+                        <button class="nav-btn" onclick="nextMonth()">→</button>
+                    </div>
+                </div>
+                <div class="calendar-grid" id="monthlyCalendar"></div>
+                <div id="monthlyTaskPanel"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="taskListModal">
+        <div class="task-list-panel-content" style="width: 90%; max-width: 700px; margin: auto;">
+            <h3 id="taskListTitle" style="color: #00d4ff; margin-bottom: 20px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;"></h3>
+            <div id="taskListContent"></div>
+            <button class="btn-secondary" style="width: 100%; margin-top: 20px;" onclick="closeTaskListModal()">关闭</button>
+        </div>
+    </div>
+
+    <div id="memberModal">
+        <div style="background: linear-gradient(135deg, #1a1f2e 0%, #141820 100%); border: 1px solid #2a3a4a; border-radius: 10px; padding: 30px; width: 90%; max-width: 500px;">
+            <h2 style="color: #00d4ff; margin-bottom: 20px; font-size: 18px; text-transform: uppercase; letter-spacing: 1px;">添加团队成员</h2>
+            <div class="form-group">
+                <label>成员名称</label>
+                <input type="text" id="memberInput" placeholder="输入成员名称...">
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+                <button class="btn-secondary" onclick="closeModal()">取消</button>
+                <button class="btn-primary" onclick="addMember()">添加</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 北京时间转换 - 简化版本，直接使用字符串操作
+        function getBeijingDate() {
+            const now = new Date();
+            // 获取 UTC 时间
+            const utcYear = now.getUTCFullYear();
+            const utcMonth = now.getUTCMonth();
+            const utcDate = now.getUTCDate();
+            const utcHours = now.getUTCHours();
+            const utcMinutes = now.getUTCMinutes();
+            const utcSeconds = now.getUTCSeconds();
+            
+            // 北京时间 = UTC + 8 小时
+            const beijingDate = new Date(Date.UTC(utcYear, utcMonth, utcDate, utcHours + 8, utcMinutes, utcSeconds));
+            return beijingDate;
+        }
+
+        function formatDate(date) {
+            // 使用 UTC 获取北京时间的日期部分
+            const utcYear = date.getUTCFullYear();
+            const utcMonth = date.getUTCMonth();
+            const utcDate = date.getUTCDate();
+            const utcHours = date.getUTCHours();
+            
+            // 北京时间 = UTC + 8 小时，如果小时超过24，日期要加1
+            let beijingHours = utcHours + 8;
+            let beijingDate = utcDate;
+            let beijingMonth = utcMonth;
+            let beijingYear = utcYear;
+            
+            if (beijingHours >= 24) {
+                beijingHours -= 24;
+                beijingDate += 1;
+                const daysInMonth = new Date(Date.UTC(utcYear, utcMonth + 1, 0)).getUTCDate();
+                if (beijingDate > daysInMonth) {
+                    beijingDate = 1;
+                    beijingMonth += 1;
+                    if (beijingMonth > 11) {
+                        beijingMonth = 0;
+                        beijingYear += 1;
+                    }
+                }
+            }
+            
+            const month = String(beijingMonth + 1).padStart(2, '0');
+            const day = String(beijingDate).padStart(2, '0');
+            return `${beijingYear}-${month}-${day}`;
+        }
+
+        function formatMonth(date) {
+            const utcYear = date.getUTCFullYear();
+            const utcMonth = date.getUTCMonth();
+            const utcDate = date.getUTCDate();
+            const utcHours = date.getUTCHours();
+            
+            let beijingHours = utcHours + 8;
+            let beijingDate = utcDate;
+            let beijingMonth = utcMonth;
+            let beijingYear = utcYear;
+            
+            if (beijingHours >= 24) {
+                beijingHours -= 24;
+                beijingDate += 1;
+                const daysInMonth = new Date(Date.UTC(utcYear, utcMonth + 1, 0)).getUTCDate();
+                if (beijingDate > daysInMonth) {
+                    beijingDate = 1;
+                    beijingMonth += 1;
+                    if (beijingMonth > 11) {
+                        beijingMonth = 0;
+                        beijingYear += 1;
+                    }
+                }
+            }
+            
+            const month = String(beijingMonth + 1).padStart(2, '0');
+            return `${beijingYear}-${month}`;
+        }
+
+        let data = {
+            members: [],
+            tasks: [],
+            selectedMember: null,
+            selectedTab: 'day',
+            currentDate: new Date(),
+            currentWeekStart: getMonday(new Date()),
+            currentMonth: new Date()
+        };
+
+        function getMonday(date) {
+            const d = new Date(date);
+            const day = d.getDay();
+            const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+            return new Date(d.setDate(diff));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('projectData');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    data = { ...data, ...parsed };
+                    data.currentDate = new Date(data.currentDate || new Date());
+                    data.currentWeekStart = new Date(data.currentWeekStart || getMonday(new Date()));
+                    data.currentMonth = new Date(data.currentMonth || new Date());
+                    data.selectedDayForDisplay = new Date(data.selectedDayForDisplay || data.currentDate);
+                } catch(e) {
+                    initDefaultData();
+                }
+            } else {
+                initDefaultData();
+            }
+            render();
+        }
+
+        function initDefaultData() {
+            const beijingToday = getBeijingDate();
+            data = {
+                members: [
+                    { id: '1', name: '张三 - 前端开发' },
+                    { id: '2', name: '李四 - UI设计师' },
+                    { id: '3', name: '王五 - 项目经理' }
+                ],
+                tasks: [
+                    { id: 't1', memberId: '1', title: '前端页面开发', type: 'day', date: formatDate(beijingToday), progress: 45, completed: false },
+                    { id: 't2', memberId: '2', title: 'UI设计审核', type: 'day', date: formatDate(beijingToday), progress: 70, completed: false },
+                    { id: 't3', memberId: '1', title: 'API接口集成', type: 'week', date: formatDate(getMonday(beijingToday)), progress: 70, completed: false },
+                    { id: 't4', memberId: '2', title: 'UI设计审核', type: 'month', date: formatMonth(beijingToday), progress: 90, completed: true }
+                ],
+                selectedMember: null,
+                selectedTab: 'day',
+                currentDate: new Date(beijingToday),
+                currentWeekStart: getMonday(new Date(beijingToday)),
+                currentMonth: new Date(beijingToday),
+                selectedDayForDisplay: new Date(beijingToday)
+            };
+            saveData();
+        }
+
+        function saveData() {
+            localStorage.setItem('projectData', JSON.stringify({
+                members: data.members,
+                tasks: data.tasks,
+                selectedMember: data.selectedMember,
+                selectedTab: data.selectedTab,
+                currentDate: data.currentDate.toISOString(),
+                currentWeekStart: data.currentWeekStart.toISOString(),
+                currentMonth: data.currentMonth.toISOString(),
+                selectedDayForDisplay: data.selectedDayForDisplay ? data.selectedDayForDisplay.toISOString() : null
+            }));
+        }
+
+        function render() {
+            renderMembers();
+            renderStats();
+            if (data.selectedTab === 'day') renderDailyView();
+            else if (data.selectedTab === 'week') renderWeeklyView();
+            else if (data.selectedTab === 'month') renderMonthlyView();
+        }
+
+        function renderMembers() {
+            const list = document.getElementById('memberList');
+            let html = `<div class="member-item ${data.selectedMember === null ? 'active' : ''}" onclick="selectMember(null)">
+                <div>全部成员</div>
+                <button class="member-remove-btn" style="visibility: hidden;">×</button>
+            </div>`;
+            html += data.members.map(m => `
+                <div class="member-item ${m.id === data.selectedMember ? 'active' : ''}" onclick="selectMember('${m.id}')">
+                    <div>${m.name}</div>
+                    <div style="display: flex; gap: 5px;">
+                        <button class="member-edit-btn" onclick="event.stopPropagation(); startEditMember('${m.id}')">编辑</button>
+                        <button class="member-remove-btn" onclick="event.stopPropagation(); deleteMember('${m.id}')">×</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            // 添加成员的表单
+            html += `<div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(0, 212, 255, 0.1);">
+                <div class="form-group">
+                    <label>添加成员</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="newMemberInput" placeholder="输入成员名称..." style="flex: 1; font-size: 12px;">
+                        <button class="btn-primary" style="padding: 8px 12px; font-size: 11px;" onclick="addMember()">添加</button>
+                    </div>
+                </div>
+            </div>`;
+            
+            list.innerHTML = html;
+            
+            // 绑定回车键事件
+            const input = document.getElementById('newMemberInput');
+            if (input) {
+                input.addEventListener('keypress', e => {
+                    if (e.key === 'Enter') addMember();
+                });
+            }
+        }
+
+        function renderStats() {
+            const tasks = data.tasks;
+            const completed = tasks.filter(t => t.completed).length;
+            const avg = tasks.length > 0 ? Math.round(tasks.reduce((sum, t) => sum + t.progress, 0) / tasks.length) : 0;
+
+            const dayTasks = tasks.filter(t => t.type === 'day');
+            const weekTasks = tasks.filter(t => t.type === 'week');
+            const monthTasks = tasks.filter(t => t.type === 'month');
+
+            document.getElementById('statsGrid').innerHTML = `
+                <div class="stat-card clickable" onclick="showTaskListPanel('日计划', ${JSON.stringify(dayTasks).replace(/"/g, '&quot;')})">
+                    <div class="stat-number">${tasks.length}</div>
+                    <div class="stat-label">总任务数</div>
+                </div>
+                <div class="stat-card clickable" onclick="showTaskListPanel('周计划', ${JSON.stringify(weekTasks).replace(/"/g, '&quot;')})">
+                    <div class="stat-number">${completed}</div>
+                    <div class="stat-label">已完成</div>
+                </div>
+                <div class="stat-card clickable" onclick="showTaskListPanel('月计划', ${JSON.stringify(monthTasks).replace(/"/g, '&quot;')})">
+                    <div class="stat-number">${avg}%</div>
+                    <div class="stat-label">平均进度</div>
+                </div>
+            `;
+        }
+
+        function renderDailyView() {
+            const beijingToday = getBeijingDate();
+            const daysInMonth = new Date(data.currentDate.getFullYear(), data.currentDate.getMonth() + 1, 0).getDate();
+            const firstDay = new Date(data.currentDate.getFullYear(), data.currentDate.getMonth(), 1).getDay();
+            
+            // 当前选中的日期（如果没有，默认为今天）
+            if (!data.selectedDayForDisplay) {
+                data.selectedDayForDisplay = new Date(beijingToday);
+            }
+            
+            const selectedDateStr = formatDate(data.selectedDayForDisplay);
+            
+            let calendar = '';
+            for (let i = 0; i < firstDay; i++) calendar += '<div class="calendar-day other-month"></div>';
+            for (let i = 1; i <= daysInMonth; i++) {
+                const d = new Date(data.currentDate.getFullYear(), data.currentDate.getMonth(), i);
+                const dateKey = formatDate(d);
+                const isToday = dateKey === formatDate(beijingToday);
+                const isSelected = dateKey === selectedDateStr;
+                const hasTasks = data.tasks.filter(t => t.type === 'day' && t.date === dateKey).length > 0;
+                calendar += `<div class="calendar-day ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''} ${hasTasks ? 'has-tasks' : ''}" onclick="selectDayForDisplay(new Date(${data.currentDate.getFullYear()}, ${data.currentDate.getMonth()}, ${i}))">${i}</div>`;
+            }
+            const totalCells = firstDay + daysInMonth;
+            const remainingCells = Math.ceil(totalCells / 7) * 7 - totalCells;
+            for (let i = 0; i < remainingCells; i++) calendar += '<div class="calendar-day other-month"></div>';
+            
+            document.getElementById('dailyCalendar').innerHTML = calendar;
+            document.getElementById('dailyTitle').textContent = data.currentDate.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long' });
+
+            // 直接显示选中日期的任务
+            const selectedDateLabel = data.selectedDayForDisplay.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+            renderDateTaskPanel('dailyTaskPanel', selectedDateStr, selectedDateLabel, 'day');
+        }
+
+        function renderWeeklyView() {
+            const beijingToday = getBeijingDate();
+            const weekEnd = new Date(data.currentWeekStart);
+            weekEnd.setDate(weekEnd.getDate() + 6);
+            
+            const firstDayOfYear = new Date(data.currentWeekStart.getFullYear(), 0, 1);
+            const pastDaysOfYear = (data.currentWeekStart - firstDayOfYear) / 86400000;
+            const weekNumber = Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
+            
+            document.getElementById('weeklyTitle').textContent = `第 ${weekNumber} 周`;
+            let calendar = '';
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(data.currentWeekStart);
+                d.setDate(d.getDate() + i);
+                const dateKey = formatDate(data.currentWeekStart);
+                const isToday = formatDate(d) === formatDate(beijingToday);
+                const hasTasks = data.tasks.filter(t => t.type === 'week' && t.date === dateKey).length > 0;
+                calendar += `<div class="calendar-day ${isToday ? 'today' : ''} ${hasTasks ? 'has-tasks' : ''}" onclick="showDateTaskPanel('${dateKey}', '${d.getDate()}', 'week')">${d.getDate()}</div>`;
+            }
+            document.getElementById('weeklyCalendar').innerHTML = calendar;
+
+            // 直接显示本周的任务
+            const weekStr = formatDate(data.currentWeekStart);
+            renderDateTaskPanel('weeklyTaskPanel', weekStr, `第 ${weekNumber} 周`, 'week');
+        }
+
+        function renderMonthlyView() {
+            const beijingToday = getBeijingDate();
+            const currentYear = data.currentMonth.getFullYear();
+            const currentMonthNum = data.currentMonth.getMonth();
+            
+            document.getElementById('monthlyTitle').textContent = `${currentYear}年`;
+            
+            let calendar = '';
+            // 显示12个月的简化日历
+            for (let month = 0; month < 12; month++) {
+                const monthDate = new Date(currentYear, month, 1);
+                const daysInMonth = new Date(currentYear, month + 1, 0).getDate();
+                const firstDay = new Date(currentYear, month, 1).getDay();
+                const monthNum = month + 1;
+                
+                // 每个月占一个格子，显示月份数字
+                const isCurrentMonth = month === currentMonthNum;
+                const hasTasks = data.tasks.filter(t => t.type === 'month' && t.date === `${currentYear}-${String(monthNum).padStart(2, '0')}`).length > 0;
+                
+                calendar += `<div class="calendar-day ${isCurrentMonth ? 'today' : ''} ${hasTasks ? 'has-tasks' : ''}" onclick="selectMonthForDisplay(${month})" style="font-weight: 600; font-size: 14px;">${monthNum}月</div>`;
+            }
+            
+            document.getElementById('monthlyCalendar').innerHTML = calendar;
+            
+            // 显示选中月份的任务
+            const monthStr = `${currentYear}-${String(currentMonthNum + 1).padStart(2, '0')}`;
+            renderDateTaskPanel('monthlyTaskPanel', monthStr, `第 ${currentMonthNum + 1} 月`, 'month');
+        }
+
+        function showDateTaskPanel(dateStr, dateLabel, type) {
+            // 不改变选中状态，只是重新渲染
+            const labelText = type === 'day' ? `${data.currentDate.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })}` : dateLabel;
+            renderDateTaskPanel(type === 'day' ? 'dailyTaskPanel' : type === 'week' ? 'weeklyTaskPanel' : 'monthlyTaskPanel', dateStr, labelText, type);
+        }
+
+        function selectDayForDisplay(date) {
+            data.selectedDayForDisplay = new Date(date);
+            saveData();
+            render();
+        }
+
+        function selectMonthForDisplay(month) {
+            data.currentMonth.setMonth(month);
+            saveData();
+            render();
+        }
+
+        function renderDateTaskPanel(panelId, dateStr, dateLabel, type) {
+            const memberId = data.selectedMember;
+            let tasks = [];
+            
+            if (type === 'day') {
+                tasks = data.tasks.filter(t => t.type === 'day' && t.date === dateStr);
+                if (memberId) tasks = tasks.filter(t => t.memberId === memberId);
+            } else if (type === 'week') {
+                tasks = data.tasks.filter(t => t.type === 'week' && t.date === dateStr);
+                if (memberId) tasks = tasks.filter(t => t.memberId === memberId);
+            } else {
+                tasks = data.tasks.filter(t => t.type === 'month' && t.date === dateStr);
+                if (memberId) tasks = tasks.filter(t => t.memberId === memberId);
+            }
+
+            let html = `<div class="task-list-panel"><h3>${dateLabel}</h3>`;
+            
+            if (tasks.length === 0) {
+                html += '<div class="empty-state">暂无任务</div>';
+            } else {
+                html += '<div class="task-list">';
+                html += tasks.map(t => {
+                    const member = data.members.find(m => m.id === t.memberId);
+                    const memberName = member ? member.name : '未知';
+                    const colors = ['#00d4ff', '#00ff99', '#ffb000', '#ff6464', '#a78bfa'];
+                    const colorIndex = data.members.findIndex(m => m.id === t.memberId) % colors.length;
+                    const color = colors[colorIndex];
+                    
+                    // 如果是全部成员模式，显示颜色区分；如果是单个成员，不显示
+                    const shouldShowColor = !memberId;
+                    const borderStyle = shouldShowColor ? `border-left: 4px solid ${color};` : '';
+                    
+                    return `
+                        <div class="task-item ${t.completed ? 'completed' : ''}" style="${borderStyle}">
+                            <div class="checkbox ${t.completed ? 'checked' : ''}" onclick="toggleTask('${t.id}')">V</div>
+                            <div class="task-content">
+                                <div class="task-title">${t.title}</div>
+                                <div class="task-meta" ${shouldShowColor ? `style="color: ${color}; font-weight: 600;"` : ''}>${shouldShowColor ? memberName + ' | ' : ''}进度: ${t.progress}%</div>
+                                <div class="progress-bar"><div class="progress-fill" style="width: ${t.progress}%; background: ${shouldShowColor ? color : 'linear-gradient(90deg, #00d4ff 0%, #0099cc 100%)'};"></div></div>
+                            </div>
+                            <button class="task-remove" onclick="deleteTask('${t.id}')">×</button>
+                        </div>
+                    `;
+                }).join('');
+                html += '</div>';
+            }
+
+            html += `<div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(0, 212, 255, 0.1);">
+                <h3>添加任务</h3>
+                <div class="form-group">
+                    <label>选择成员</label>
+                    <select id="${panelId}MemberSelect">
+                        ${data.members.map(m => `<option value="${m.id}">${m.name}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>任务名称</label>
+                    <input type="text" id="${panelId}TaskInput" placeholder="输入任务...">
+                </div>
+                <button class="btn-primary" style="width: 100%;" onclick="addDateTask('${panelId}', '${dateStr}', '${type}')">添加任务</button>
+            </div>`;
+
+            html += `<div style="margin-top: 15px;">
+                <button class="btn-secondary" style="width: 100%;" onclick="generateReport('${type}', '${dateStr}', '${dateLabel}')">生成${type === 'day' ? '日报' : type === 'week' ? '周报' : '月报'}</button>
+            </div>`;
+
+            html += `<div id="${panelId}Report"></div></div>`;
+
+            document.getElementById(panelId).innerHTML = html;
+        }
+
+        function addDateTask(panelId, dateStr, type) {
+            const memberId = document.getElementById(panelId + 'MemberSelect').value;
+            const title = document.getElementById(panelId + 'TaskInput').value.trim();
+            if (!title || !memberId) return;
+
+            data.tasks.push({
+                id: Date.now().toString(),
+                memberId,
+                title,
+                type,
+                date: dateStr,
+                progress: 0,
+                completed: false
+            });
+            document.getElementById(panelId + 'TaskInput').value = '';
+            saveData();
+            render();
+        }
+
+        function generateReport(type, dateStr, dateLabel) {
+            const tasks = data.tasks.filter(t => t.type === type && t.date === dateStr);
+            const memberId = data.selectedMember;
+            const filteredTasks = memberId ? tasks.filter(t => t.memberId === memberId) : tasks;
+            
+            let report = `${dateLabel}\n\n`;
+            filteredTasks.forEach(t => {
+                report += `${t.completed ? '[已完成]' : '[进行中]'} ${t.title} (${t.progress}%)\n`;
+            });
+            const completed = filteredTasks.filter(t => t.completed).length;
+            report += `\n总计: ${filteredTasks.length} | 已完成: ${completed} | 完成率: ${filteredTasks.length > 0 ? ((completed/filteredTasks.length)*100).toFixed(1) : 0}%`;
+
+            const panelId = type === 'day' ? 'dailyTaskPanel' : type === 'week' ? 'weeklyTaskPanel' : 'monthlyTaskPanel';
+            document.getElementById(panelId + 'Report').innerHTML = `<div style="background: rgba(0, 212, 255, 0.05); border: 1px solid rgba(0, 212, 255, 0.1); padding: 15px; border-radius: 6px; margin-top: 15px; max-height: 300px; overflow-y: auto; white-space: pre-wrap; font-family: monospace; font-size: 12px; line-height: 1.6; color: #888;">${report}</div>`;
+        }
+
+        function showTaskListPanel(title, tasks) {
+            document.getElementById('taskListTitle').textContent = title;
+            let html = '';
+            if (tasks.length === 0) {
+                html = '<div class="empty-state">暂无任务</div>';
+            } else {
+                const displayTasks = tasks.slice(0, 5);
+                html += '<div class="task-list">';
+                html += displayTasks.map(t => {
+                    const member = data.members.find(m => m.id === t.memberId);
+                    const memberName = member ? member.name : '未知';
+                    const colors = ['#00d4ff', '#00ff99', '#ffb000', '#ff6464', '#a78bfa'];
+                    const colorIndex = data.members.findIndex(m => m.id === t.memberId) % colors.length;
+                    const color = colors[colorIndex];
+                    
+                    return `
+                        <div class="task-item ${t.completed ? 'completed' : ''}" style="border-left: 4px solid ${color};">
+                            <div class="checkbox ${t.completed ? 'checked' : ''}" onclick="toggleTask('${t.id}')">V</div>
+                            <div class="task-content">
+                                <div class="task-title">${t.title}</div>
+                                <div class="task-meta" style="color: ${color};">${memberName} | 进度: ${t.progress}%</div>
+                                <div class="progress-bar"><div class="progress-fill" style="width: ${t.progress}%; background: ${color};"></div></div>
+                            </div>
+                            <button class="task-remove" onclick="deleteTask('${t.id}')">×</button>
+                        </div>
+                    `;
+                }).join('');
+                html += '</div>';
+                if (tasks.length > 5) {
+                    html += `<div style="text-align: center; color: #666; margin-top: 10px; font-size: 12px;">还有 ${tasks.length - 5} 个任务，向下滚动查看更多</div>`;
+                }
+            }
+            document.getElementById('taskListContent').innerHTML = html;
+            document.getElementById('taskListModal').style.display = 'flex';
+        }
+
+        function switchTab(tab) {
+            data.selectedTab = tab;
+            document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', ['day', 'week', 'month'][i] === tab);
+            });
+            document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+            document.getElementById(tab === 'day' ? 'dailyTab' : tab === 'week' ? 'weeklyTab' : 'monthlyTab').style.display = 'block';
+            saveData();
+            render();
+        }
+
+        function selectMember(id) {
+            data.selectedMember = id;
+            saveData();
+            render();
+        }
+
+        function addMember() {
+            const input = document.getElementById('newMemberInput');
+            const name = input ? input.value.trim() : '';
+            if (!name) return;
+            data.members.push({ id: Date.now().toString(), name });
+            if (input) input.value = '';
+            saveData();
+            render();
+        }
+
+        function startEditMember(id) {
+            const member = data.members.find(m => m.id === id);
+            if (!member) return;
+            
+            const newName = prompt('修改成员名称:', member.name);
+            if (newName && newName.trim()) {
+                member.name = newName.trim();
+                saveData();
+                render();
+            }
+        }
+
+        function editMember(id) {
+            const member = data.members.find(m => m.id === id);
+            const newName = prompt('修改成员名称:', member.name);
+            if (newName && newName.trim()) {
+                member.name = newName.trim();
+                saveData();
+                render();
+            }
+        }
+
+        function deleteMember(id) {
+            data.members = data.members.filter(m => m.id !== id);
+            data.tasks = data.tasks.filter(t => t.memberId !== id);
+            if (data.selectedMember === id) data.selectedMember = null;
+            saveData();
+            render();
+        }
+
+        function editMember(id) {
+            const member = data.members.find(m => m.id === id);
+            if (!member) return;
+            
+            const newName = prompt('修改成员名称:', member.name);
+            if (newName && newName.trim()) {
+                member.name = newName.trim();
+                saveData();
+                render();
+            }
+        }
+
+        function toggleTask(id) {
+            const task = data.tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                if (task.completed) task.progress = 100;
+                saveData();
+                render();
+            }
+        }
+
+        function deleteTask(id) {
+            data.tasks = data.tasks.filter(t => t.id !== id);
+            saveData();
+            render();
+        }
+
+        function prevDay() { 
+            data.currentDate.setDate(data.currentDate.getDate() - 1); 
+            data.selectedDayForDisplay = new Date(data.currentDate);
+            saveData(); 
+            render(); 
+        }
+        function nextDay() { 
+            data.currentDate.setDate(data.currentDate.getDate() + 1); 
+            data.selectedDayForDisplay = new Date(data.currentDate);
+            saveData(); 
+            render(); 
+        }
+        function goToday() { 
+            const beijingToday = getBeijingDate();
+            data.currentDate = new Date(beijingToday); 
+            data.selectedDayForDisplay = new Date(beijingToday);
+            saveData(); 
+            render(); 
+        }
+        function prevWeek() { data.currentWeekStart.setDate(data.currentWeekStart.getDate() - 7); saveData(); render(); }
+        function nextWeek() { data.currentWeekStart.setDate(data.currentWeekStart.getDate() + 7); saveData(); render(); }
+        function goToTodayWeek() { data.currentWeekStart = getMonday(new Date(getBeijingDate())); saveData(); render(); }
+        function prevMonth() { data.currentMonth.setMonth(data.currentMonth.getMonth() - 1); saveData(); render(); }
+        function nextMonth() { data.currentMonth.setMonth(data.currentMonth.getMonth() + 1); saveData(); render(); }
+        function goToTodayMonth() { data.currentMonth = new Date(getBeijingDate()); saveData(); render(); }
+
+        function openAddMemberModal() { document.getElementById('memberModal').style.display = 'flex'; document.getElementById('memberInput').focus(); }
+        function closeModal() { document.getElementById('memberModal').style.display = 'none'; document.getElementById('memberInput').value = ''; }
+        function closeTaskListModal() { document.getElementById('taskListModal').style.display = 'none'; }
+
+        window.addEventListener('load', loadData);
+        document.getElementById('memberInput')?.addEventListener('keypress', e => { if (e.key === 'Enter') addMember(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeTaskListModal(); } });
+    </script>
+</body>
+</html>
